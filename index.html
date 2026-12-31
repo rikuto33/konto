@@ -26,7 +26,7 @@ html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
   font: 16px/1.5 "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
-  padding: env(safe-area-inset-top, 0px) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .wrap { max-width: 760px; margin: 0 auto; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px 12px; }
@@ -49,13 +49,26 @@ select { font: inherit; padding: 8px 12px; min-height: 44px; border-radius: 10px
 .overlay span { background: rgba(0,0,0,.66); color: #fff; padding: 4px 12px; border-radius: 8px; text-align: center; font-weight: 700; font-size: clamp(16px, 2.6vw, 30px); }
 .overlay span.ja { font-weight: 500; font-size: clamp(12px, 1.6vw, 18px); font-family: "Zen Kaku Gothic New", sans-serif; }
 /* 全画面（横向き・⛶）：画面いっぱいに動画を広げ、字幕を重ねる */
-body.fs { overflow: hidden; }
+body.fs { overflow: hidden; background: #000; }
+/* 横向きの iPhone Safari：上にスワイプするとアドレスバーが縮むよう、ページを縦に長くしておく（動画は固定） */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.fs { overflow: visible; min-height: 250vh; }
+  /* YouTube の枠の上ではスワイプが効かないので、枠を映像の幅に絞って左右の黒い所を空ける */
+  body.fs .video > #yt, body.fs .video iframe { left: 50%; right: auto; transform: translateX(-50%); width: min(100%, 100vh * 16 / 9); width: min(100%, 100dvh * 16 / 9); }
+}
 body.fs .video {
   position: fixed; inset: 0; z-index: 1000;
   width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto;
   border-radius: 0; background: #000;
 }
 body.fs .overlay { display: flex; bottom: max(4%, env(safe-area-inset-bottom, 0px)); }
+.hint { display: none; }
+body.fs.bars .hint {
+  display: block; position: absolute; z-index: 2; pointer-events: none; top: 50%; transform: translateY(-50%);
+  left: max(12px, env(safe-area-inset-left, 0px)); width: calc((100vw - 100dvh * 16 / 9) / 2 - max(12px, env(safe-area-inset-left, 0px)) - 8px);
+  color: #cfc8c5; font-size: 13px; line-height: 1.35; text-align: center;
+}
+.hint svg { display: block; margin: 0 auto 4px; }
 .exitfs { display: none; }
 body.fs .exitfs {
   display: grid; place-items: center; position: fixed; z-index: 1001;
@@ -63,11 +76,22 @@ body.fs .exitfs {
   width: 44px; height: 44px; border-radius: 50%; border: none;
   background: rgba(0,0,0,.5); color: #fff; font: 700 20px/1 sans-serif; cursor: pointer;
 }
+/* スマホを縦に持ったまま ⛶：画面の向きは変えられないので、動画と字幕ごと90度回して横向きにする */
+body.fs.rot .video {
+  inset: auto; top: 0; left: 100vw;
+  width: 100vh; width: 100dvh; height: 100vw;
+  transform-origin: 0 0; transform: rotate(90deg);
+}
+body.fs.rot .overlay { bottom: 4%; }
+body.fs.rot .overlay span { font-size: clamp(16px, 2.6vh, 30px); }
+body.fs.rot .overlay span.ja { font-size: clamp(12px, 1.6vh, 18px); }
+body.fs.rot .exitfs { top: 10px; right: max(10px, env(safe-area-inset-bottom, 0px)); }
 .sub { min-height: 112px; background: var(--surface); border-radius: 14px; padding: 14px 16px; }
 .sub .t { font-size: 20px; font-weight: 700; }
 .sub .ja { color: var(--muted); font-family: "Zen Kaku Gothic New", sans-serif; font-size: 14px; margin-top: 4px; }
 .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .controls button { min-height: 50px; border-radius: 12px; border: none; background: var(--surface); color: var(--ink); font: 700 16px/1 inherit; cursor: pointer; }
+.controls button svg { display: block; margin: 0 auto; }
 .controls button.primary { background: var(--accent); color: var(--accent-ink); }
 label.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 label.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -94,13 +118,13 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
 
   <section id="playerView" class="player" hidden>
     <button class="back" id="back">‹ <span id="backLabel"></span></button>
-    <div class="video" id="video"><button class="exitfs" id="exitfs" aria-label="Exit full screen">✕</button><div id="yt"></div><div class="overlay" id="overlay"><span id="oT"></span><span class="ja" id="oJ" hidden></span></div></div>
+    <div class="video" id="video"><button class="exitfs" id="exitfs" aria-label="Exit full screen">✕</button><div class="hint"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg><span id="hintText"></span></div><div id="yt"></div><div class="overlay" id="overlay"><span id="oT"></span><span class="ja" id="oJ" hidden></span></div></div>
     <div class="sub"><div class="t" id="sT">&nbsp;</div><div class="ja" id="sJ" hidden></div></div>
     <div class="controls">
       <button id="m5" aria-label="-5 s">−5</button>
-      <button id="pp" class="primary" aria-label="Play">▶</button>
+      <button id="pp" class="primary" aria-label="Play"></button>
       <button id="p5" aria-label="+5 s">+5</button>
-      <button id="fs" aria-label="Full screen">⛶</button>
+      <button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
     <label class="toggle"><span id="jaLabel"></span><input type="checkbox" id="showJa"></label>
   </section>
@@ -109,11 +133,11 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const UI = {
-  en: { back: "All sketches", ja: "Show Japanese original", note: "Japanese comedy sketches with subtitles. Videos play from YouTube; all rights belong to the performers and their agencies." },
-  fr: { back: "Tous les sketchs", ja: "Afficher l’original japonais", note: "Des sketchs comiques japonais sous-titrés. Les vidéos sont lues depuis YouTube ; tous les droits appartiennent aux artistes et à leurs agences." },
-  de: { back: "Alle Sketche", ja: "Japanisches Original zeigen", note: "Japanische Comedy-Sketche mit Untertiteln. Die Videos laufen über YouTube; alle Rechte liegen bei den Künstlern und ihren Agenturen." },
-  uk: { back: "Усі скетчі", ja: "Показати японський оригінал", note: "Японські комедійні скетчі із субтитрами. Відео відтворюються з YouTube; усі права належать виконавцям та їхнім агенціям." },
-  lt: { back: "Visi skečai", ja: "Rodyti japonišką originalą", note: "Japoniški komedijos skečai su subtitrais. Vaizdo įrašai leidžiami iš „YouTube“; visos teisės priklauso atlikėjams ir jų agentūroms." },
+  en: { back: "All sketches", swipe: "Swipe up here to hide the bars", ja: "Show Japanese original", note: "Japanese comedy sketches with subtitles. Videos play from YouTube; all rights belong to the performers and their agencies." },
+  fr: { back: "Tous les sketchs", swipe: "Balayez ici vers le haut pour masquer les barres", ja: "Afficher l’original japonais", note: "Des sketchs comiques japonais sous-titrés. Les vidéos sont lues depuis YouTube ; tous les droits appartiennent aux artistes et à leurs agences." },
+  de: { back: "Alle Sketche", swipe: "Hier nach oben wischen, um die Leisten auszublenden", ja: "Japanisches Original zeigen", note: "Japanische Comedy-Sketche mit Untertiteln. Die Videos laufen über YouTube; alle Rechte liegen bei den Künstlern und ihren Agenturen." },
+  uk: { back: "Усі скетчі", swipe: "Проведіть тут угору, щоб сховати панелі", ja: "Показати японський оригінал", note: "Японські комедійні скетчі із субтитрами. Відео відтворюються з YouTube; усі права належать виконавцям та їхнім агенціям." },
+  lt: { back: "Visi skečai", swipe: "Braukite čia aukštyn, kad paslėptumėte juostas", ja: "Rodyti japonišką originalą", note: "Japoniški komedijos skečai su subtitrais. Vaizdo įrašai leidžiami iš „YouTube“; visos teisės priklauso atlikėjams ir jų agentūroms." },
 };
 const COL = { en: 3, fr: 4, de: 5, uk: 6, lt: 7 };
 const $ = id => document.getElementById(id);
@@ -144,20 +168,38 @@ function renderList() {
 function open(s) {
   current = s;
   $("listView").hidden = true; $("playerView").hidden = false;
+  closedInLandscape = false;
   updateFs();
   $("backLabel").textContent = UI[lang].back;
   $("jaLabel").textContent = UI[lang].ja;
+  $("hintText").textContent = UI[lang].swipe;
+  captionsOff = false;
   $("showJa").checked = store.get("showJa", "0") === "1";
   show(null);
   const start = () => {
     if (player) { player.loadVideoById(s.id); return; }
     player = new YT.Player("yt", { videoId: s.id, playerVars: { playsinline: 1, fs: 0, rel: 0, modestbranding: 1, cc_load_policy: 0 },
-      events: { onStateChange: e => { $("pp").textContent = e.data === 1 ? "❚❚" : "▶"; } } });
+      events: { onStateChange: e => { setPlayIcon(e.data === 1); if (e.data === 1) hideYtCaptions(); } } });
   };
   apiReady ? start() : (window.onYouTubeIframeAPIReady = () => { apiReady = true; start(); });
   clearInterval(timer);
   timer = setInterval(tick, 100);
   window.scrollTo(0, 0);
+}
+
+// 記号の文字は iPhone で「?」になるものがあるので、図形で描く
+function setPlayIcon(playing) {
+  $("pp").innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="${playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"}"/></svg>`;
+  $("pp").setAttribute("aria-label", playing ? "Pause" : "Play");
+}
+setPlayIcon(false);
+
+// YouTube 側の字幕が勝手に出ると重なるので、再生を始めた時に一度だけ消す（CC ボタンで出し直せる）
+let captionsOff = false;
+function hideYtCaptions() {
+  if (captionsOff) return;
+  captionsOff = true;
+  try { player.unloadModule("captions"); } catch {}
 }
 
 function tick() {
@@ -183,15 +225,31 @@ $("p5").onclick = () => player && player.seekTo(player.getCurrentTime() + 5, tru
 $("showJa").onchange = e => { store.set("showJa", e.target.checked ? "1" : "0"); tick(); };
 $("lang").onchange = e => { lang = e.target.value; store.set("lang", lang); renderList(); };
 // 全画面：iPhone の Safari は動画以外を本物の全画面にできないので、画面いっぱいに広げる表示にする
-let manualFs = false;
+let manualFs = false;          // ⛶ で全画面にした
+let closedInLandscape = false; // 横向きの自動全画面を ✕ で閉じた（縦に戻すまで）
 const landscape = window.matchMedia("(orientation: landscape) and (max-height: 520px)");
+const portrait = window.matchMedia("(orientation: portrait)");
 function updateFs() {
   const playing = !$("playerView").hidden;
-  const on = playing && (manualFs || landscape.matches);
+  const on = playing && (manualFs || (landscape.matches && !closedInLandscape));
+  const changed = on !== document.body.classList.contains("fs");
   document.body.classList.toggle("fs", on);
-  if (on) window.scrollTo(0, 0);
+  document.body.classList.toggle("rot", on && portrait.matches && window.innerWidth <= 600);
+  // アドレスバーなどが出ていて、上へのスワイプで消せる時だけ案内を出す
+  const bars = Math.min(screen.width, screen.height) - window.innerHeight > 40;
+  document.body.classList.toggle("bars", on && landscape.matches && bars && !document.fullscreenElement && matchMedia("(pointer: coarse)").matches);
+  if (changed) window.scrollTo(0, 0);
 }
 landscape.addEventListener ? landscape.addEventListener("change", updateFs) : landscape.addListener(updateFs);
+// 横から縦に戻したら、全画面を終える
+const onPortrait = e => {
+  if (e.matches) {
+    manualFs = false; closedInLandscape = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  updateFs();
+};
+portrait.addEventListener ? portrait.addEventListener("change", onPortrait) : portrait.addListener(onPortrait);
 window.addEventListener("resize", updateFs);
 $("fs").onclick = async () => {
   manualFs = true;
@@ -200,11 +258,11 @@ $("fs").onclick = async () => {
   try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.("landscape"); } catch {}
 };
 $("exitfs").onclick = async () => {
-  manualFs = false;
+  manualFs = false; closedInLandscape = true;
   try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {}
   updateFs();
 };
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !landscape.matches) { manualFs = false; updateFs(); } });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) { manualFs = false; updateFs(); } });
 
 fetch("sketches.json").then(r => r.json()).then(d => { sketches = d; renderList(); });
 </script>
