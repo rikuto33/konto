@@ -83,6 +83,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
       <option value="fr">Français</option>
       <option value="de">Deutsch</option>
       <option value="uk">Українська</option>
+      <option value="lt">Lietuvių</option>
     </select>
   </header>
 
@@ -112,8 +113,9 @@ const UI = {
   fr: { back: "Tous les sketchs", ja: "Afficher l’original japonais", note: "Des sketchs comiques japonais sous-titrés. Les vidéos sont lues depuis YouTube ; tous les droits appartiennent aux artistes et à leurs agences." },
   de: { back: "Alle Sketche", ja: "Japanisches Original zeigen", note: "Japanische Comedy-Sketche mit Untertiteln. Die Videos laufen über YouTube; alle Rechte liegen bei den Künstlern und ihren Agenturen." },
   uk: { back: "Усі скетчі", ja: "Показати японський оригінал", note: "Японські комедійні скетчі із субтитрами. Відео відтворюються з YouTube; усі права належать виконавцям та їхнім агенціям." },
+  lt: { back: "Visi skečai", ja: "Rodyti japonišką originalą", note: "Japoniški komedijos skečai su subtitrais. Vaizdo įrašai leidžiami iš „YouTube“; visos teisės priklauso atlikėjams ir jų agentūroms." },
 };
-const COL = { en: 3, fr: 4, de: 5, uk: 6 };
+const COL = { en: 3, fr: 4, de: 5, uk: 6, lt: 7 };
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let lang = store.get("lang", (navigator.language || "en").slice(0, 2));
